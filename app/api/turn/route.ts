@@ -3,7 +3,6 @@ import { llmJson, llmJsonStream, partialField, readJson, fail, str, obj, arr, on
 import { sse, wantsStream, type Send } from "@/lib/sse";
 import { langRule } from "@/lib/lang";
 import { isRepeat } from "@/lib/similar";
-import { checkMentions, filesForClaim, repoBrief, type RepoContext } from "@/lib/repo";
 import { MAX_FOLLOWUPS, STATUSES, type Verdict } from "@/lib/types";
 
 const SYSTEM = `You are GrillMe, a friendly-but-sharp senior interviewer.
@@ -47,18 +46,6 @@ Return JSON: {"status":"legit|larp|unclear","confidence":"high|low","reason":"..
 const SOFT_CLAIM = /\b(led|lead|leader|leadership|team of|managed|mentored|organi[sz]ed|coordinated|communicat|collaborat)\w*/i;
 const TECH_WORD = /\b(api|react|node|sql|mongo|kubernetes|docker|aws|model|algorithm|backend|frontend|database|python|java|ml|auth|jwt|cache|deploy)\b/i;
 
-/** Repo context comes from the browser: validate and cap it. */
-function parseRepo(v: unknown): RepoContext | null {
-  const r = obj(v);
-  const files = arr(r.files).map(obj).map((f) => ({ path: str(f.path, 200), text: str(f.text, 4000) })).filter((f) => f.path && f.text).slice(0, 12);
-  if (!files.length) return null;
-  return {
-    repo: str(r.repo, 140), url: str(r.url, 300), description: str(r.description, 300),
-    languages: arr(r.languages).map((x) => str(x, 30)).slice(0, 5),
-    deps: arr(r.deps).map((x) => str(x, 60)).slice(0, 100),
-    files,
-  };
-}
 
 export async function POST(req: Request) {
   const stream = wantsStream(req);
@@ -86,18 +73,7 @@ export async function POST(req: Request) {
       turns.length === 0 ? "You MUST return the first question."
       : mustJudge ? "No follow-ups left. You MUST return a verdict."
       : `Follow-ups used: ${followupsUsed}/${MAX_FOLLOWUPS}. Ask a follow-up, or give a verdict if it's already obvious.`;
-    // Their GitHub code, if linked: the questions point at real files, and every tech they
-    // name is checked against the repo in code (not by the model).
-    const repo = parseRepo(body.repo);
-    const answers = turns.map((t) => t.answer).join(" ");
-    const repoFacts = repo ? checkMentions(repo, answers) : [];
-    const repoText = repo
-      ? `\n\nCANDIDATE'S GITHUB CODE (ground truth):\n${repoBrief(repo)}\n` +
-        filesForClaim(repo, claimText, answers).map((f) => `--- ${f.path}\n${f.text}`).join("\n") +
-        (repoFacts.length ? `\n\nCHECKED IN THEIR CODE: ${repoFacts.map((f) => `${f.tech}: ${f.found ? `found (${f.where})` : "NOT found anywhere"}`).join("; ")}` : "") +
-        `\n\nWhen the claim relates to this repo, ask about specific files, functions or lines you can see ("In ${"`"}path${"`"}, why ..."). If they name a technology that is NOT found in their code, push on that.`
-      : "";
-    const prompt = `Target role: ${role}\nClaim: "${claimText}"\n${rule}\n\nTranscript:\n${transcript || "(none)"}${repoText}`;
+    const prompt = `Target role: ${role}\nClaim: "${claimText}"\n${rule}\n\nTranscript:\n${transcript || "(none)"}`;
     const sys = SYSTEM + lang;
 
     const decide = async (send?: Send) => {
@@ -131,7 +107,7 @@ export async function POST(req: Request) {
         // Two independent judges in parallel (no extra wait). CAP only if both say CAP;
         // if they disagree between legit and larp, it's "unclear" (we don't brand an honest
         // candidate a LARPer on a coin flip).
-        const judgeInput = `Target role: ${role}\nClaim: "${claimText}"\n\nTranscript:\n${transcript}${repoText ? repoText + "\nIf a technology they claimed is NOT found in their code, say so in the reason (it's strong evidence). If their answers match the code, that's strong evidence for legit." : ""}`;
+        const judgeInput = `Target role: ${role}\nClaim: "${claimText}"\n\nTranscript:\n${transcript}`;
         const [j1, j2] = await Promise.all([
           llmJson(JUDGE + lang, judgeInput, { tier: "accurate", timeoutMs: 12_000, accurateWaitMs: 8_000, maxTokens: 500 }).then(obj, () => ({} as Record<string, unknown>)),
           llmJson(JUDGE + lang, judgeInput + "\n\n(Second opinion: be strict about evidence, fair to honest answers.)", { maxTokens: 500, timeoutMs: 10_000 }).then(obj, () => ({} as Record<string, unknown>)),
@@ -164,7 +140,6 @@ export async function POST(req: Request) {
           evidence: str(v.evidence, 300),
           roast: str(v.roast, 160),
           confidence: oneOf(v.confidence, ["high", "low"] as const, "low"),
-          ...(repoFacts.length ? { repoFacts } : {}),
         };
         return { action: "verdict", verdict };
       }

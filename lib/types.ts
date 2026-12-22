@@ -17,7 +17,6 @@ export type Verdict = {
   confidence?: "high" | "low";
   appealed?: boolean; // the candidate disagreed and the verdict was re-reviewed
   appealNote?: string; // what the re-review decided, shown under the line
-  repoFacts?: { tech: string; found: boolean; where: string }[]; // checked in their GitHub code
 };
 
 export type Report = {

@@ -159,11 +159,6 @@ export default function ReportView(p: Props) {
                   </div>
                 )}
                 {v?.evidence && <div className="gquote">you said: &ldquo;{v.evidence}&rdquo;</div>}
-                {v?.repoFacts?.length ? (
-                  <div className="gfacts">🔎 checked in your code: {v.repoFacts.map((f) => (
-                    <span key={f.tech} className={f.found ? "yes" : "no"}>{f.found ? "✓" : "✗"} {f.tech}{f.found ? ` (${f.where})` : " not found"}</span>
-                  ))}</div>
-                ) : null}
                 {item?.studyTopics.length ? <div className="gstudy"><b>to study:</b> {item.studyTopics.join(" · ")}</div> : null}
                 {item?.honestRewrite && st !== "legit" && (
                   <div className="grewrite"><b>write it like this instead:</b> {item.honestRewrite}</div>

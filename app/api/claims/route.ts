@@ -27,7 +27,6 @@ export async function POST(req: Request) {
         `Target role: ${role}\n` +
           (jd ? `Job description:\n"""\n${jd}\n"""\n` : "") +
           (focus.length ? `Focus lines:\n${focus.map((f) => `- ${f}`).join("\n")}\n` : "") +
-          (str(body.repoSummary, 1500) ? `Their GitHub repo (prefer claims you can check against it): ${str(body.repoSummary, 1500)}\n` : "") +
           `\nResume:\n"""\n${resume}\n"""`,
         { tier: "accurate", timeoutMs: 40_000 }
       )

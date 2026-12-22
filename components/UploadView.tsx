@@ -15,8 +15,6 @@ type Props = {
   wantTailor: boolean;
   busy: boolean;
   ocrUsed?: boolean;
-  githubUrl: string;
-  onGithubUrl: (u: string) => void;
 };
 
 export function Steps({ at }: { at: 0 | 1 | 2 }) {
@@ -113,16 +111,6 @@ export default function UploadView(p: Props) {
         <select value={p.role} onChange={(e) => p.onRole(e.target.value)} aria-label="Target role">
           {(p.roles.includes(p.role) ? p.roles : [p.role, ...p.roles]).map((r) => <option key={r}>{r}</option>)}
         </select>
-      </div>
-
-      <div className="gh-row">
-        <span>🐙</span>
-        <input
-          value={p.githubUrl}
-          onChange={(e) => p.onGithubUrl(e.target.value)}
-          placeholder={/github\.com\/[A-Za-z0-9-]+/i.test(p.resume) ? "GitHub found in your resume ✓ (or paste a specific repo)" : "GitHub repo or profile (optional): I'll check your answers against your real code"}
-          aria-label="GitHub link"
-        />
       </div>
 
       <div className="cta-row center">

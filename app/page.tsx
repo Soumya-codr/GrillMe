@@ -13,7 +13,6 @@ import { looksLikeEcho, novelWords, useListener, useSpeaker, useVoiceActivity } 
 import { audioCtx, duck, loadTTS, playAck, prepareAcks } from "@/lib/liveVoice";
 import { loadHistory, saveSession, type SessionRecord } from "@/lib/history";
 import type { Lang } from "@/lib/lang";
-import type { RepoContext } from "@/lib/repo";
 import { preloadPython, runPython, runTests, starterFor, verifiedTests, type RunResult } from "@/lib/runner";
 import { SAMPLE_RESUME } from "@/lib/sample";
 import {
@@ -31,17 +30,6 @@ const MODE_INFO: Record<Mode, { name: string; desc: string }> = {
   coding: { name: "Only coding", desc: "Skip the resume. One problem, real tests, explain as you go." },
 };
 
-function RepoFacts({ facts }: { facts: NonNullable<Verdict["repoFacts"]> }) {
-  return (
-    <div className="repo-facts">
-      <span>checked in your code:</span>
-      {facts.map((f) => (
-        <b key={f.tech} className={f.found ? "yes" : "no"} title={f.where}>{f.found ? "✓" : "✗"} {f.tech}{f.found ? "" : " not found"}</b>
-      ))}
-    </div>
-  );
-}
-
 export default function Home() {
   // ---------- setup ----------
   const [stage, setStage] = useState<Stage>("landing");
@@ -53,12 +41,8 @@ export default function Home() {
   const [topic, setTopic] = useState<string>("Random");
   const [lang, setLang] = useState<Lang>("english");
   const [jd, setJd] = useState("");
-  const [githubUrl, setGithubUrl] = useState("");
-  const [repo, setRepo] = useState<RepoContext | null>(null);
-  const [repoNote, setRepoNote] = useState("");
   const [wantTailor, setWantTailor] = useState(false);
   const [ocrUsed, setOcrUsed] = useState(false);
-  const repoRef = useRef<RepoContext | null>(null);
   const [focus, setFocus] = useState<string[]>([]);
 
   // ---------- room / devices ----------
@@ -94,7 +78,6 @@ export default function Home() {
   const [review, setReview] = useState<CodeReview | null>(null);
   const [busy, setBusy] = useState("");
   const [history, setHistory] = useState<SessionRecord[]>([]);
-  useEffect(() => { repoRef.current = repo; }, [repo]);
   useEffect(() => setHistory(loadHistory()), []);
   const [error, setError] = useState("");
 
@@ -349,22 +332,9 @@ export default function Home() {
   }
 
   async function analyze(opts?: { text: string; jd: string; role: string; focus: string[] }) {
-    const text = opts?.text ?? resume;
     const body = opts ? { resume: opts.text, role: opts.role, jd: opts.jd, focus: opts.focus } : { resume, role, jd, focus };
-    // Read their GitHub repo in parallel (never blocks the interview if it fails).
-    const hasLink = /github\.com\/[A-Za-z0-9-]+/i.test(githubUrl || text);
-    setRepo(null);
-    setRepoNote(hasLink ? "Reading your GitHub code…" : "");
-    const repoJob = hasLink
-      ? api<RepoContext>("/api/repo", { url: githubUrl, resume: text }).then(
-          (r) => { setRepo(r); setRepoNote(""); return r; },
-          (e) => { setRepoNote(e instanceof Error ? e.message : "Couldn't read the repo."); return null; }
-        )
-      : Promise.resolve(null);
-    // Give the repo a moment so claims can be picked with it in mind, but don't wait long.
-    const early = await Promise.race([repoJob, new Promise<null>((r) => setTimeout(() => r(null), 3500))]);
     const out = await guard("Analyzing your resume...", () =>
-      api<{ claims: Claim[] }>("/api/claims", { ...body, repoSummary: early ? `${early.repo}: ${early.description}. Uses ${early.deps.slice(0, 25).join(", ")}` : "" })
+      api<{ claims: Claim[] }>("/api/claims", body)
     );
     if (!out) return;
     setClaims(out.claims);
@@ -445,7 +415,7 @@ export default function Home() {
     const intro = greet ? "Hi, I'm Grill. I've gone through your resume, so let's get into it. " : "";
     const live = streamedSpeech(intro, "viva");
     const out = await guard("Thinking...", () =>
-      apiStream<{ action: "question" | "verdict"; question?: string; verdict?: Verdict }>("/api/turn", { claim: c, role, turns: ct, lang, repo: repoRef.current },
+      apiStream<{ action: "question" | "verdict"; question?: string; verdict?: Verdict }>("/api/turn", { claim: c, role, turns: ct, lang },
         (d) => { if (d.question) live.delta(d.question); })
     );
     if (!out || S.current.ending) return;
@@ -812,7 +782,6 @@ export default function Home() {
         <div className={`pen-note ${lastVerdict.status}`}>
           <p>{lastVerdict.reason}</p>
           {lastVerdict.evidence && <p className="quote">you said: &ldquo;{lastVerdict.evidence}&rdquo;</p>}
-          {lastVerdict.repoFacts?.length ? <RepoFacts facts={lastVerdict.repoFacts} /> : null}
         </div>
       )}
       {mode === "full" && <div className="next-up">next: live coding round →</div>}
@@ -873,8 +842,6 @@ export default function Home() {
           wantTailor={wantTailor}
           busy={!!busy}
           ocrUsed={ocrUsed}
-          githubUrl={githubUrl}
-          onGithubUrl={setGithubUrl}
         />
       )}
 
@@ -902,9 +869,6 @@ export default function Home() {
 
             <div className="prejoin-side">
               <h1 className="display mid">Ready to get grilled?</h1>
-              <p className={`repo-tag ${repo ? "on" : ""}`}>
-                {repo ? <>📁 Checking your answers against <b>{repo.repo}</b> · {repo.files.length} files read</> : repoNote || "No GitHub linked. Add one on the resume screen to get grilled on your real code."}
-              </p>
               {jd && <p className="tailored-tag">🎯 Tailored for <b>{role}</b>{focus.length ? `. The ${focus.length} line${focus.length > 1 ? "s" : ""} you changed go first.` : "."}</p>}
 
               <div className="trial">

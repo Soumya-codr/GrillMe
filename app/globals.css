@@ -516,15 +516,3 @@ details summary { cursor: pointer; font-weight: 600; }
 .share.export-linkedin .share-lines { font-size: 12.5px; gap: 3px; padding-top: 8px; flex: 1; overflow: hidden; }
 .share.export-linkedin .share-foot { margin-top: 6px; font-size: 16px; }
 /* GitHub grounding */
-.gh-row { display: flex; align-items: center; gap: 10px; max-width: 640px; margin: -8px auto 24px; border-bottom: 1px solid #3a3630; padding: 6px 2px; }
-.gh-row input { flex: 1; background: none; border: 0; color: var(--text); font-size: 15px; padding: 6px 0; }
-.gh-row input:focus { outline: none; }
-.gh-row:focus-within { border-color: var(--fire); }
-.repo-tag { font-size: 14px; color: var(--muted); border: 1px dashed #3a3630; border-radius: 8px; padding: 8px 10px; }
-.repo-tag.on { color: var(--text); border-style: solid; border-color: #2f6f46; background: #0f1f15; }
-.repo-facts { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 8px; font-family: var(--font-sans); font-size: 12px; color: #5f6368; }
-.repo-facts b { padding: 2px 8px; border-radius: 999px; font-weight: 700; }
-.repo-facts b.yes { background: #e6f4ea; color: #188038; }
-.repo-facts b.no { background: #fce8e6; color: #c5221f; }
-.gfacts { font-size: 13px; margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px; font-family: var(--font-sans); color: #3b352d; }
-.gfacts .yes { color: #188038; } .gfacts .no { color: #c5221f; font-weight: 700; }

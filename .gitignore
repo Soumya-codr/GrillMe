@@ -11,3 +11,7 @@ tests/fixtures/resume.pdf
 tests/fixtures/scanned.pdf
 tests/fixtures/soumya.txt
 AGENTS.md
+.vercel
+.env*
+_cap.mjs
+_tts.mjs

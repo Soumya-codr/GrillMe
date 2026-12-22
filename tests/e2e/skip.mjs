@@ -1,0 +1,22 @@
+import { chromium } from "playwright";
+const errors=[]; const b=await chromium.launch({channel:"chrome",args:["--use-fake-ui-for-media-stream","--use-fake-device-for-media-stream","--use-file-for-fake-audio-capture=tests/fixtures/silent.wav"]});
+const ctx=await b.newContext({viewport:{width:1440,height:900},permissions:["camera","microphone"]}); await ctx.addInitScript(()=>{ delete window.SpeechRecognition; delete window.webkitSpeechRecognition; Object.defineProperty(window,"webkitSpeechRecognition",{value:undefined}); }); const p=await ctx.newPage();
+p.on("pageerror",e=>errors.push(e.message)); p.on("response",async r=>{ if(r.url().includes("/api/code-turn")){ try{const j=await r.json(); const b=JSON.parse(r.request().postData()); console.log("  code-turn", b.event, "| last you:", JSON.stringify(b.transcript.filter(l=>l.who==="you").at(-1)?.text), "->", JSON.stringify(j).slice(0,90));}catch{} } if(r.url().includes("/api/problem")){ try{const j=await r.json(); console.log("  api/problem ->",j.title||j.error, "| sent:", r.request().postData().slice(0,160));}catch{} } }); p.on("dialog",d=>d.accept());
+await p.goto("http://localhost:3000"); await p.getByRole("button",{name:"Grill my resume →"}).click();
+await p.getByRole("button",{name:/Use Aarav/}).click(); await p.getByRole("button",{name:"Grill me →"}).click();
+await p.getByText("Ready to get grilled?").waitFor({timeout:120000});
+await p.getByRole("button",{name:/Only coding/}).click(); await p.getByLabel("Difficulty").selectOption("easy");
+await p.getByRole("button",{name:"Join now"}).click();
+const h=p.locator(".code-panel .problem h3"); await h.waitFor({timeout:150000});
+const t1=(await h.innerText()).split("\n")[0]; console.log("problem 1:",t1);
+await p.locator(".mreply input").fill("can we skip this, next question please");
+for(let i=0;i<5;i++){ console.log("  input:",JSON.stringify(await p.locator(".mreply input").inputValue()),"disabled:",await p.locator(".msend").isDisabled(),"status:",await p.locator(".mstatus").innerText().catch(()=>"")); if(!(await p.locator(".msend").isDisabled())) break; await p.waitForTimeout(3000);} await p.locator(".msend").click();
+for(let i=0;i<8;i++){ await p.waitForTimeout(2000); console.log("  t+"+(i*2+2)+"s caption:", (await p.locator(".mcaptions").innerText().catch(()=>"")).replace(/\n/g," ").slice(0,90), "| status:", await p.locator(".mstatus").innerText().catch(()=>""), "| err:", await p.locator(".error").innerText().catch(()=>"")); }
+await p.waitForFunction((t)=>{const e=document.querySelector(".code-panel .problem h3");return e&&!e.textContent.startsWith(t)},t1.slice(0,12),{timeout:60000});
+console.log("problem 2 (voice skip):",(await h.innerText()).split("\n")[0]);
+const t2=(await h.innerText()).slice(0,12);
+await p.locator(".msend").waitFor(); await p.waitForTimeout(3000);
+await p.getByRole("button",{name:/Different problem/}).click();
+await p.waitForFunction((t)=>{const e=document.querySelector(".code-panel .problem h3");return e&&!e.textContent.startsWith(t)},t2,{timeout:150000});
+console.log("problem 3 (button):",(await h.innerText()).split("\n")[0]);
+console.log("ERRORS:",errors.length?errors.join("\n"):"none"); await b.close();

@@ -1,0 +1,9 @@
+Backend Engineer Intern - Razorpay (Bangalore)
+We are looking for a backend intern to build payment APIs used by millions.
+Requirements:
+- Strong in Node.js or Go, building REST APIs
+- Experience with SQL databases (PostgreSQL/MySQL) and caching with Redis
+- Understanding of authentication, authorization and API security
+- Writing unit and integration tests
+- Familiarity with Docker and CI/CD pipelines
+- Bonus: Kafka, system design basics, performance optimization
